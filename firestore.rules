@@ -1,0 +1,467 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Helpers ---
+
+    function isValidStudentProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.studentClass is string && data.studentClass in ['Class 9', 'Class 10', 'Class 11', 'Class 12'] &&
+             data.board is string && data.board in ['CBSE', 'State Board', 'ICSE'] &&
+             data.stream is string && data.stream in ['General', 'Science (PCM)', 'Science (PCB)', 'Commerce', 'Arts'] &&
+             data.preferredLanguage is string && data.preferredLanguage in ['English', 'Hindi', 'Hinglish'] &&
+             data.dailyGoalMinutes is int && data.dailyGoalMinutes >= 15 && data.dailyGoalMinutes <= 720 &&
+             data.currentStreakDays is int && data.currentStreakDays >= 0 && data.currentStreakDays <= 3650 &&
+             data.longestStreakDays is int && data.longestStreakDays >= 0 && data.longestStreakDays <= 3650 &&
+             data.totalFocusMinutes is int && data.totalFocusMinutes >= 0 && data.totalFocusMinutes <= 1000000 &&
+             data.lastStudyDate is string && data.lastStudyDate.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFocusSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.mode is string && data.mode in ['POMODORO_25', 'DEEP_50', 'ULTRADIAN_90', 'FLOW_STOPWATCH', 'CUSTOM'] &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 240 &&
+             data.breakMinutes is int && data.breakMinutes >= 0 && data.breakMinutes <= 60 &&
+             data.completed is bool &&
+             data.distractionFree is bool &&
+             data.dateKey is string && data.dateKey.size() >= 8 && data.dateKey.size() <= 20 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidStudyTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.taskType is string && data.taskType in ['HOMEWORK', 'REVISION', 'TASK', 'PRACTICE'] &&
+             data.priority is string && data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+             data.dueDate is string && data.dueDate.size() <= 20 &&
+             data.reminderTime is string && data.reminderTime.size() <= 10 &&
+             data.completed is bool &&
+             data.notes is string && data.notes.size() <= 500 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExamItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.examDateMillis is int && data.examDateMillis > 0 &&
+             data.syllabusNotes is string && data.syllabusNotes.size() <= 500 &&
+             data.targetScore is int && data.targetScore >= 0 && data.targetScore <= 100 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTimetableSlot(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.dayOfWeek is int && data.dayOfWeek >= 1 && data.dayOfWeek <= 7 &&
+             data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 10 &&
+             data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 10 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.topic is string && data.topic.size() <= 140 &&
+             data.reminderEnabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChapterProgress(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.chapterTitle is string && data.chapterTitle.size() >= 1 && data.chapterTitle.size() <= 140 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 20 &&
+             data.board is string && data.board.size() >= 1 && data.board.size() <= 30 &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.revisionCount is int && data.revisionCount >= 0 && data.revisionCount <= 100 &&
+             data.nextRevisionDate is string && data.nextRevisionDate.size() <= 20 &&
+             data.status is string && data.status in ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'REVISED'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudyNote(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.chapter is string && data.chapter.size() <= 140 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 12000 &&
+             data.source is string && data.source in ['MANUAL', 'AI_NOTES', 'AI_SUMMARY'] &&
+             data.pinned is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuizAttempt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 140 &&
+             data.studentClass is string && data.studentClass.size() >= 1 && data.studentClass.size() <= 20 &&
+             data.score is int && data.score >= 0 && data.score <= data.totalQuestions &&
+             data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100 &&
+             data.language is string && data.language.size() >= 1 && data.language.size() <= 20 &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidAppUsageGoal(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 80 &&
+             data.packageName is string && data.packageName.size() <= 160 &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 5 && data.dailyLimitMinutes <= 600 &&
+             data.distractionAlertEnabled is bool &&
+             data.category is string && data.category in ['SOCIAL', 'VIDEO', 'GAMING', 'STUDY', 'OTHER'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFocusSchedule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.scheduleType is string && data.scheduleType in ['STUDY_BLOCK', 'BEDTIME_SHIELD', 'EXAM_LOCKDOWN', 'SHORTS_DETOX'] &&
+             data.startTime is string && data.startTime.size() >= 4 && data.startTime.size() <= 10 &&
+             data.endTime is string && data.endTime.size() >= 4 && data.endTime.size() <= 10 &&
+             data.daysMask is string && data.daysMask.size() >= 1 && data.daysMask.size() <= 30 &&
+             data.blockedCategories is string && data.blockedCategories.size() >= 1 && data.blockedCategories.size() <= 120 &&
+             data.strictMode is bool &&
+             data.enabled is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Root & Subcollections ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'studentClass', 'board', 'stream',
+                         'preferredLanguage', 'dailyGoalMinutes', 'currentStreakDays',
+                         'longestStreakDays', 'totalFocusMinutes', 'lastStudyDate',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'photoUrl', 'studentClass', 'board', 'stream',
+                         'preferredLanguage', 'dailyGoalMinutes', 'currentStreakDays',
+                         'longestStreakDays', 'totalFocusMinutes', 'lastStudyDate',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidStudentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidStudentProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Update student preferences & academic profile
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'email', 'photoUrl', 'studentClass', 'board',
+                           'stream', 'preferredLanguage', 'dailyGoalMinutes', 'updatedAt'
+                         ]) ||
+                         // Action: Update focus streak & total focus metrics
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentStreakDays', 'longestStreakDays', 'totalFocusMinutes',
+                           'lastStudyDate', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // 1. Focus Sessions
+      match /focus_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'mode', 'durationMinutes', 'breakMinutes',
+                           'completed', 'distractionFree', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'mode', 'durationMinutes', 'breakMinutes',
+                           'completed', 'distractionFree', 'dateKey', 'createdAt'
+                         ]) &&
+                         isValidFocusSession(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      // 2. Study Tasks (Homework, Revision, Daily Tasks)
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'subject', 'taskType', 'priority',
+                           'dueDate', 'reminderTime', 'completed', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'subject', 'taskType', 'priority',
+                           'dueDate', 'reminderTime', 'completed', 'notes',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyTask(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidStudyTask(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle completion
+                           incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                           // Action: Edit task details
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'subject', 'taskType', 'priority', 'dueDate',
+                             'reminderTime', 'completed', 'notes', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      // 3. Exam Countdowns
+      match /exams/{examId} {
+        allow get: if isOwner(userId) && isValidId(examId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'subject', 'examDateMillis',
+                           'syllabusNotes', 'targetScore', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'subject', 'examDateMillis',
+                           'syllabusNotes', 'targetScore', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidExamItem(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(examId) &&
+                         isValidExamItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'subject', 'examDateMillis', 'syllabusNotes', 'targetScore', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(examId);
+      }
+
+      // 4. Timetable Slots
+      match /timetable/{slotId} {
+        allow get: if isOwner(userId) && isValidId(slotId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dayOfWeek', 'startTime', 'endTime',
+                           'subject', 'topic', 'reminderEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dayOfWeek', 'startTime', 'endTime',
+                           'subject', 'topic', 'reminderEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimetableSlot(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(slotId) &&
+                         isValidTimetableSlot(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle reminder
+                           incoming().diff(existing()).affectedKeys().hasOnly(['reminderEnabled', 'updatedAt']) ||
+                           // Action: Edit slot
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'dayOfWeek', 'startTime', 'endTime', 'subject', 'topic',
+                             'reminderEnabled', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(slotId);
+      }
+
+      // 5. Chapter-wise Progress & Revision Tracker
+      match /chapters/{chapterId} {
+        allow get: if isOwner(userId) && isValidId(chapterId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'chapterTitle', 'studentClass', 'board',
+                           'progressPercent', 'revisionCount', 'nextRevisionDate', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'chapterTitle', 'studentClass', 'board',
+                           'progressPercent', 'revisionCount', 'nextRevisionDate', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidChapterProgress(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(chapterId) &&
+                         isValidChapterProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Update progress & revision count
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'progressPercent', 'revisionCount', 'nextRevisionDate', 'status', 'updatedAt'
+                           ]) ||
+                           // Action: Edit chapter metadata
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'subject', 'chapterTitle', 'studentClass', 'board',
+                             'progressPercent', 'revisionCount', 'nextRevisionDate', 'status', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(chapterId);
+      }
+
+      // 6. Study Notes
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'subject', 'chapter', 'content',
+                           'source', 'pinned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'subject', 'chapter', 'content',
+                           'source', 'pinned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidStudyNote(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(noteId) &&
+                         isValidStudyNote(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle pin
+                           incoming().diff(existing()).affectedKeys().hasOnly(['pinned', 'updatedAt']) ||
+                           // Action: Edit note
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'subject', 'chapter', 'content', 'pinned', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      // 7. Quiz Attempts
+      match /quiz_attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(attemptId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'subject', 'topic', 'studentClass',
+                           'score', 'totalQuestions', 'language', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'subject', 'topic', 'studentClass',
+                           'score', 'totalQuestions', 'language', 'createdAt'
+                         ]) &&
+                         isValidQuizAttempt(incoming(), userId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(attemptId);
+      }
+
+      // 8. Screen Time App Usage Goals
+      match /app_goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'appName', 'packageName', 'dailyLimitMinutes',
+                           'distractionAlertEnabled', 'category', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'appName', 'packageName', 'dailyLimitMinutes',
+                           'distractionAlertEnabled', 'category', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAppUsageGoal(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(goalId) &&
+                         isValidAppUsageGoal(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle distraction alert
+                           incoming().diff(existing()).affectedKeys().hasOnly(['distractionAlertEnabled', 'updatedAt']) ||
+                           // Action: Update goal limit & settings
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'appName', 'packageName', 'dailyLimitMinutes',
+                             'distractionAlertEnabled', 'category', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      // 9. Automated Focus & Block Schedules
+      match /focus_schedules/{scheduleId} {
+        allow get: if isOwner(userId) && isValidId(scheduleId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(scheduleId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'scheduleType', 'startTime', 'endTime',
+                           'daysMask', 'blockedCategories', 'strictMode', 'enabled',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'scheduleType', 'startTime', 'endTime',
+                           'daysMask', 'blockedCategories', 'strictMode', 'enabled',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFocusSchedule(incoming(), userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(scheduleId) &&
+                         isValidFocusSchedule(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           // Action: Toggle enabled or strictMode
+                           incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['strictMode', 'updatedAt']) ||
+                           // Action: Edit full schedule
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'scheduleType', 'startTime', 'endTime',
+                             'daysMask', 'blockedCategories', 'strictMode', 'enabled', 'updatedAt'
+                           ])
+                         );
+        allow delete: if isOwner(userId) && isValidId(scheduleId);
+      }
+    }
+  }
+}

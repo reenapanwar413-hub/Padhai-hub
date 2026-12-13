@@ -1,0 +1,6 @@
+{
+  "name": "Padhai Hub",
+  "description": "Free AI-powered student productivity, Pomodoro focus timer, screen-time insights, study planner, and Class 9-12 learning companion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

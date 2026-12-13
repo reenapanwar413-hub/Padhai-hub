@@ -1,0 +1,349 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Personal study profile, academic board/class settings, and study streak statistics for a Padhai Hub student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Firebase UID." },
+        "displayName": { "type": "string", "description": "Student display name." },
+        "email": { "type": "string", "description": "Student email address (owner-private)." },
+        "photoUrl": { "type": "string", "description": "Optional profile photo URL." },
+        "studentClass": {
+          "type": "string",
+          "enum": ["Class 9", "Class 10", "Class 11", "Class 12"],
+          "description": "Academic class level."
+        },
+        "board": {
+          "type": "string",
+          "enum": ["CBSE", "State Board", "ICSE"],
+          "description": "Education board."
+        },
+        "stream": {
+          "type": "string",
+          "enum": ["General", "Science (PCM)", "Science (PCB)", "Commerce", "Arts"],
+          "description": "Academic stream for senior secondary classes."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Hinglish"],
+          "description": "Preferred AI assistant response language."
+        },
+        "dailyGoalMinutes": { "type": "integer", "description": "Daily target study time in minutes." },
+        "currentStreakDays": { "type": "integer", "description": "Consecutive study days streak." },
+        "longestStreakDays": { "type": "integer", "description": "Best recorded study streak." },
+        "totalFocusMinutes": { "type": "integer", "description": "Cumulative logged focus minutes." },
+        "lastStudyDate": { "type": "string", "description": "ISO date yyyy-MM-dd of most recent study session." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "studentClass",
+        "board",
+        "stream",
+        "preferredLanguage",
+        "dailyGoalMinutes",
+        "currentStreakDays",
+        "longestStreakDays",
+        "totalFocusMinutes",
+        "lastStudyDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "A completed Pomodoro or custom focus study session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "mode": { "type": "string", "enum": ["POMODORO_25", "DEEP_50", "ULTRADIAN_90", "FLOW_STOPWATCH", "CUSTOM"] },
+        "durationMinutes": { "type": "integer" },
+        "breakMinutes": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "distractionFree": { "type": "boolean" },
+        "dateKey": { "type": "string", "description": "Local date key yyyy-MM-dd." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "mode",
+        "durationMinutes",
+        "breakMinutes",
+        "completed",
+        "distractionFree",
+        "dateKey",
+        "createdAt"
+      ]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Homework, revision task, or daily study todo item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "taskType": { "type": "string", "enum": ["HOMEWORK", "REVISION", "TASK", "PRACTICE"] },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "dueDate": { "type": "string" },
+        "reminderTime": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "subject",
+        "taskType",
+        "priority",
+        "dueDate",
+        "reminderTime",
+        "completed",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ExamItem": {
+      "title": "ExamItem",
+      "description": "Upcoming exam entry for exam countdown tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "examDateMillis": { "type": "integer" },
+        "syllabusNotes": { "type": "string" },
+        "targetScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "subject",
+        "examDateMillis",
+        "syllabusNotes",
+        "targetScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimetableSlot": {
+      "title": "TimetableSlot",
+      "description": "Daily and weekly study timetable slot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dayOfWeek": { "type": "integer", "description": "1 (Mon) to 7 (Sun)." },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "reminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "dayOfWeek",
+        "startTime",
+        "endTime",
+        "subject",
+        "topic",
+        "reminderEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChapterProgress": {
+      "title": "ChapterProgress",
+      "description": "Class 9-12 subject chapter completion and revision tracker.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapterTitle": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "board": { "type": "string" },
+        "progressPercent": { "type": "integer" },
+        "revisionCount": { "type": "integer" },
+        "nextRevisionDate": { "type": "string" },
+        "status": { "type": "string", "enum": ["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "REVISED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "chapterTitle",
+        "studentClass",
+        "board",
+        "progressPercent",
+        "revisionCount",
+        "nextRevisionDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudyNote": {
+      "title": "StudyNote",
+      "description": "Personal or AI-generated study note stored in cloud.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "content": { "type": "string" },
+        "source": { "type": "string", "enum": ["MANUAL", "AI_NOTES", "AI_SUMMARY"] },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "subject",
+        "chapter",
+        "content",
+        "source",
+        "pinned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Completed practice quiz or mock test score record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "language": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "topic",
+        "studentClass",
+        "score",
+        "totalQuestions",
+        "language",
+        "createdAt"
+      ]
+    },
+    "AppUsageGoal": {
+      "title": "AppUsageGoal",
+      "description": "Custom daily screen-time limit and distraction alert setting for an app.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "appName": { "type": "string" },
+        "packageName": { "type": "string" },
+        "dailyLimitMinutes": { "type": "integer" },
+        "distractionAlertEnabled": { "type": "boolean" },
+        "category": { "type": "string", "enum": ["SOCIAL", "VIDEO", "GAMING", "STUDY", "OTHER"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "appName",
+        "packageName",
+        "dailyLimitMinutes",
+        "distractionAlertEnabled",
+        "category",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FocusSchedule": {
+      "title": "FocusSchedule",
+      "description": "Automated recurring focus or distraction-blocking schedule window.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "scheduleType": { "type": "string", "enum": ["STUDY_BLOCK", "BEDTIME_SHIELD", "EXAM_LOCKDOWN", "SHORTS_DETOX"] },
+        "startTime": { "type": "string", "description": "HH:mm 24-hour start time." },
+        "endTime": { "type": "string", "description": "HH:mm 24-hour end time." },
+        "daysMask": { "type": "string", "description": "Comma-separated day numbers 1..7 (1=Mon..7=Sun)." },
+        "blockedCategories": { "type": "string", "description": "Comma-separated categories blocked during this schedule." },
+        "strictMode": { "type": "boolean" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "scheduleType",
+        "startTime",
+        "endTime",
+        "daysMask",
+        "blockedCategories",
+        "strictMode",
+        "enabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/StudentProfile" },
+      "description": "Owner-private student profile and streak statistics."
+    },
+    "/users/{userId}/focus_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Student Pomodoro and custom focus session history."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Student homework, revision, and daily study tasks."
+    },
+    "/users/{userId}/exams/{examId}": {
+      "schema": { "$ref": "#/entities/ExamItem" },
+      "description": "Upcoming exams for countdown tracking."
+    },
+    "/users/{userId}/timetable/{slotId}": {
+      "schema": { "$ref": "#/entities/TimetableSlot" },
+      "description": "Daily and weekly study timetable entries."
+    },
+    "/users/{userId}/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/ChapterProgress" },
+      "description": "Class 9-12 chapter-wise progress and revision tracking."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/StudyNote" },
+      "description": "Saved personal and AI-generated study notes."
+    },
+    "/users/{userId}/quiz_attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Completed practice quiz and mock test results."
+    },
+    "/users/{userId}/app_goals/{goalId}": {
+      "schema": { "$ref": "#/entities/AppUsageGoal" },
+      "description": "Custom daily app screen-time limits and distraction alerts."
+    },
+    "/users/{userId}/focus_schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/FocusSchedule" },
+      "description": "Automated recurring focus blocks, bedtime shields, and shorts detox schedules."
+    }
+  }
+}
